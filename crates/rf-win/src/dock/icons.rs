@@ -255,7 +255,7 @@ pub(super) fn asked_icon(hwnd: isize) -> Option<isize> {
 /// The icon a window has set itself (or its class has), asked without ever waiting long for a window that does not answer.
 pub(super) fn window_icon(hwnd: isize, px: u32) -> Option<Bgra> {
     use windows::Win32::Foundation::HWND;
-    use windows::Win32::UI::WindowsAndMessaging::{GCLP_HICON, GCLP_HICONSM, GetClassLongPtrW, HICON};
+    use windows::Win32::UI::WindowsAndMessaging::{GCLP_HICON, GCLP_HICONSM, HICON};
     let h = HWND(hwnd as *mut _);
     let asked = asked_icon(hwnd);
     // (a window that is busy now, or gets another icon later, is looked at again)
