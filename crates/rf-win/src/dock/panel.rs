@@ -252,7 +252,7 @@ pub fn menu_like_styles(style: u32, ex_style: u32) -> bool {
 
 /// Whether `hwnd` is a visible window of the kind a program shows a menu of its own in (see [`menu_like_styles`]).
 pub fn is_menu_like(hwnd: isize) -> bool {
-    use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, IsWindowVisible};
+    use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, GWL_STYLE, IsWindowVisible};
     if hwnd == 0 {
         return false;
     }
@@ -269,7 +269,7 @@ pub fn is_menu_like(hwnd: isize) -> bool {
 /// title; Steam's is "Steam"). And a menu takes the foreground BEFORE it is shown: Steam's and another program's (a JUCE popup with
 /// a menu's very styles) were both still hidden when the panel looked, so a test that asked for a visible window saw no menu.
 pub fn is_left_click_menu(hwnd: isize) -> bool {
-    use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, GetWindowTextLengthW, IsWindow};
+    use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, GWL_STYLE, GetWindowTextLengthW, IsWindow};
     const WS_EX_APPWINDOW: u32 = 0x0004_0000;
     if hwnd == 0 {
         return false;
@@ -382,9 +382,8 @@ use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMNCRP_DISABLED, DWMWA_EXCLUDED_FROM_PEEK, DWMWA_NCRENDERING_POLICY, DwmSetWindowAttribute};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallWindowProcW, DefWindowProcW, GCL_STYLE, GWLP_WNDPROC, GetClassLongPtrW, GetCursorPos, HWND_TOPMOST, IsWindow,
-    SET_WINDOW_POS_FLAGS, SW_HIDE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW,
-    SetClassLongPtrW, SetWindowLongPtrW, SetWindowPos, ShowWindow, WM_NCCALCSIZE, WM_NCDESTROY, WNDPROC,
+    CallWindowProcW, DefWindowProcW, GCL_STYLE, GWLP_WNDPROC, GetCursorPos, HWND_TOPMOST, IsWindow,
+    SET_WINDOW_POS_FLAGS, SW_HIDE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SetWindowPos, ShowWindow, WM_NCCALCSIZE, WM_NCDESTROY, WNDPROC,
 };
 
 /// Whether any mouse button is down right now.
@@ -886,7 +885,7 @@ mod tests {
     fn a_panel_moved_to_a_display_of_another_scale_keeps_the_rectangle_it_was_asked_for() {
         use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
         use windows::Win32::UI::WindowsAndMessaging::{
-            CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_WNDPROC, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowLongPtrW, WINDOW_EX_STYLE, WM_DPICHANGED, WS_CAPTION,
+            CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_WNDPROC, SWP_NOACTIVATE, SWP_NOZORDER, WINDOW_EX_STYLE, WM_DPICHANGED, WS_CAPTION,
             WS_CLIPCHILDREN,
         };
         use windows::core::w;
