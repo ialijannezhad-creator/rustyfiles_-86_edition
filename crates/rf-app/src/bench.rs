@@ -489,7 +489,7 @@ fn versus(runs: usize, scratch: &Path, ours: &dyn Fn(&Path) -> anyhow::Result<()
     Versus { ours_ms: median(a), windows_ms: median(b), ours_cpu_ms: median(ac), windows_cpu_ms: median(bc), ours_mb: median(am), windows_mb: median(bm), ..Default::default() }
 }
 
-/// Runs `plan`. `progress` is called from this thread; `cancel` stops between steps.
+/// Runs `plan`. `progress` is called from this thread; `cancel` is shared with the active engines so Stop can interrupt copies.
 // ------------------------------------------------------------------ Files' session
 
 /// Files remembers the tabs open when its last window closed and opens them again on start
