@@ -724,6 +724,12 @@ pub fn shell_copy_quiet(sources: &[PathBuf], dest_dir: &Path) -> anyhow::Result<
     crate::fileops::shell_copy(sources, dest_dir, FOF_NO_UI.0 as u32 | FOF_NOCONFIRMMKDIR.0 as u32)
 }
 
+/// As above, but the benchmark's Stop button can cancel the shell engine while it is copying.
+pub fn shell_copy_quiet_cancellable(sources: &[PathBuf], dest_dir: &Path, cancel: std::sync::Arc<AtomicBool>) -> anyhow::Result<()> {
+    use windows::Win32::UI::Shell::{FOF_NO_UI, FOF_NOCONFIRMMKDIR};
+    crate::fileops::shell_copy_with_cancel(sources, dest_dir, FOF_NO_UI.0 as u32 | FOF_NOCONFIRMMKDIR.0 as u32, cancel)
+}
+
 /// Deletes with the Windows shell's engine, to the Recycle Bin or for good, without UI: the comparison for our Recycle Bin and
 /// permanent delete. Returns (item, its place in the bin) for what went to the bin.
 pub fn shell_delete_quiet(paths: &[PathBuf], recycle: bool) -> anyhow::Result<Vec<(PathBuf, PathBuf)>> {
