@@ -14,6 +14,7 @@
 //!
 //! The title bar, the frame and the other buttons are not touched. Runs on the window's thread (its procedure).
 
+use crate::win32::{GetClassLongPtrW, GetWindowLongPtrW, SetClassLongPtrW, SetWindowLongPtrW};
 use std::cell::Cell;
 use std::sync::Mutex;
 
