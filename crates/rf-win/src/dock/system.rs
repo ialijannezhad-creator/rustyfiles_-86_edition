@@ -682,7 +682,8 @@ fn direct_decision(tray: isize, pid: u32, use_pause: bool) -> DirectDecision {
     let mut d = windows::Win32::UI::Shell::APPBARDATA { cbSize: size_of::<windows::Win32::UI::Shell::APPBARDATA>() as u32, ..Default::default() };
     // SAFETY: a read-only question; `d` is ours.
     let outcome = unsafe { send_to_explorer(tray, pid, windows::Win32::UI::Shell::ABM_GETTASKBARPOS, &mut d) };
-    let (next, next_paused, decision) = decide_direct(cur, false, Some((outcome, sane_taskbar_rect(&d.rc))));
+    let taskbar_rect = d.rc;
+    let (next, next_paused, decision) = decide_direct(cur, false, Some((outcome, sane_taskbar_rect(&taskbar_rect))));
     if next != cur {
         if next == 2 {
             log::warn!("dock: Explorer did not answer a toolbar message sent to it directly on this Windows; shell32's own call is used");
