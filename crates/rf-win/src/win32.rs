@@ -21,12 +21,12 @@ pub unsafe fn SetWindowLongPtrW(hwnd: HWND, index: WINDOW_LONG_PTR_INDEX, value:
 
 #[cfg(target_pointer_width = "32")]
 #[allow(non_snake_case)]
-pub unsafe fn GetClassLongPtrW(hwnd: HWND, index: GET_CLASS_LONG_INDEX) -> isize {
-    unsafe { windows::Win32::UI::WindowsAndMessaging::GetClassLongW(hwnd, index) as isize }
+pub unsafe fn GetClassLongPtrW(hwnd: HWND, index: GET_CLASS_LONG_INDEX) -> usize {
+    unsafe { windows::Win32::UI::WindowsAndMessaging::GetClassLongW(hwnd, index) as usize }
 }
 
 #[cfg(target_pointer_width = "32")]
 #[allow(non_snake_case)]
-pub unsafe fn SetClassLongPtrW(hwnd: HWND, index: GET_CLASS_LONG_INDEX, value: isize) -> isize {
-    unsafe { windows::Win32::UI::WindowsAndMessaging::SetClassLongW(hwnd, index, value as i32) as isize }
+pub unsafe fn SetClassLongPtrW(hwnd: HWND, index: GET_CLASS_LONG_INDEX, value: isize) -> usize {
+    unsafe { windows::Win32::UI::WindowsAndMessaging::SetClassLongW(hwnd, index, value as i32) as usize }
 }
