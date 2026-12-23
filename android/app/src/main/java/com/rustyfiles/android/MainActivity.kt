@@ -38,6 +38,11 @@ private enum class SortMode { NAME,SIZE,MODIFIED,TYPE }
 class MainActivity:ComponentActivity(){
     private var folderCallback:((DocumentFile?)->Unit)?=null
     private val folderPicker=registerForActivityResult(ActivityResultContracts.OpenDocumentTree()){uri->
+        if(uri!=null){
+            try{
+                contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }catch(_:SecurityException){}
+        }
         folderCallback?.invoke(uri?.let{DocumentFile.fromTreeUri(this,it)})
         folderCallback=null
     }
