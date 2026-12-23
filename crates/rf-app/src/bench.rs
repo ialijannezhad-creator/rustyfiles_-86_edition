@@ -366,14 +366,14 @@ fn median(mut v: Vec<f64>) -> Option<f64> {
 }
 
 /// Our engine exactly as a paste uses it (thread count chosen for the disks).
-fn our_copy(sources: &[PathBuf], dest: &Path) -> anyhow::Result<()> {
-    let tracker = Arc::new(rf_win::fileops::Tracker::new(Box::new(|_, _, _| {}), Arc::new(AtomicBool::new(false))));
+fn our_copy(sources: &[PathBuf], dest: &Path, cancel: Arc<AtomicBool>) -> anyhow::Result<()> {
+    let tracker = Arc::new(rf_win::fileops::Tracker::new(Box::new(|_, _, _| {}), cancel));
     anyhow::ensure!(rf_win::fastcopy::transfer(rf_win::fileops::Transfer::Copy, sources, dest, tracker)?, "the copy stopped");
     Ok(())
 }
 
-fn quiet_tracker() -> Arc<rf_win::fileops::Tracker> {
-    Arc::new(rf_win::fileops::Tracker::new(Box::new(|_, _, _| {}), Arc::new(AtomicBool::new(false))))
+fn quiet_tracker(cancel: Arc<AtomicBool>) -> Arc<rf_win::fileops::Tracker> {
+    Arc::new(rf_win::fileops::Tracker::new(Box::new(|_, _, _| {}), cancel))
 }
 
 /// The bin's own entries of items a test sent to the Recycle Bin: each `$R…` place and the `$I…` record beside it, so the test
@@ -392,21 +392,21 @@ fn bin_leftovers(pairs: &[(PathBuf, PathBuf)]) -> Vec<PathBuf> {
 }
 
 /// Our Recycle Bin exactly as a delete uses it (the fast one; what it would leave to Windows makes the run fail, as it is not ours).
-fn our_recycle(items: &[PathBuf]) -> anyhow::Result<Vec<PathBuf>> {
-    let t = quiet_tracker();
+fn our_recycle(items: &[PathBuf], cancel: Arc<AtomicBool>) -> anyhow::Result<Vec<PathBuf>> {
+    let t = quiet_tracker(cancel.as_ref());
     let rest = rf_win::fastrecycle::recycle(items, &t);
     let left = bin_leftovers(&t.results.lock().unwrap());
     anyhow::ensure!(rest.is_empty(), "our Recycle Bin left {} item(s) to Windows (not a fixed NTFS drive?)", rest.len());
     Ok(left)
 }
 
-fn our_delete(items: &[PathBuf]) -> anyhow::Result<Vec<PathBuf>> {
-    anyhow::ensure!(rf_win::fastdelete::delete_permanent(items, quiet_tracker(), rf_win::fastdelete::threads_for(items))?, "the delete stopped");
+fn our_delete(items: &[PathBuf], cancel: Arc<AtomicBool>) -> anyhow::Result<Vec<PathBuf>> {
+    anyhow::ensure!(rf_win::fastdelete::delete_permanent(items, quiet_tracker(cancel), rf_win::fastdelete::threads_for(items))?, "the delete stopped");
     Ok(Vec::new())
 }
 
-fn our_move(items: &[PathBuf], dest: &Path) -> anyhow::Result<Vec<PathBuf>> {
-    anyhow::ensure!(rf_win::fastcopy::transfer(rf_win::fileops::Transfer::Move, items, dest, quiet_tracker())?, "the move stopped");
+fn our_move(items: &[PathBuf], dest: &Path, cancel: Arc<AtomicBool>) -> anyhow::Result<Vec<PathBuf>> {
+    anyhow::ensure!(rf_win::fastcopy::transfer(rf_win::fileops::Transfer::Move, items, dest, quiet_tracker(cancel))?, "the move stopped");
     Ok(Vec::new())
 }
 
@@ -577,7 +577,7 @@ impl Drop for FilesSession {
     }
 }
 
-pub fn run(plan: &Plan, progress: &dyn Fn(Progress), cancel: &AtomicBool) -> anyhow::Result<Results> {
+pub fn run(plan: &Plan, progress: &dyn Fn(Progress), cancel: &Arc<AtomicBool>) -> anyhow::Result<Results> {
     let _files_session = if plan.apps.iter().any(|a| a.kind == AppKind::Files) { FilesSession::begin() } else { None };
     let root = bench_dir();
     std::fs::create_dir_all(&root)?;
@@ -629,7 +629,7 @@ pub fn run(plan: &Plan, progress: &dyn Fn(Progress), cancel: &AtomicBool) -> any
                     per_app[k].error = Some("opens no folder given on the command line".into());
                     continue;
                 }
-                match rf_win::bench::measure_open(app, &dir, OPEN_TIMEOUT, cancel) {
+                match rf_win::bench::measure_open(app, &dir, OPEN_TIMEOUT, cancel.as_ref()) {
                     Ok(res) => {
                         if is_warm_copy(app) && warm.as_ref().is_none_or(|w| w.pid != res.pid) {
                             warm = Some(WarmCopy { pid: res.pid, exe: app.exe.clone() });
@@ -665,13 +665,13 @@ pub fn run(plan: &Plan, progress: &dyn Fn(Progress), cancel: &AtomicBool) -> any
     if let (true, Some((small, big))) = (copy_ok, &copy_src) {
         step("copy: 10 000 small files".into());
         let s = [small.clone()];
-        let mut v = versus(2, &scratch, &|d| our_copy(&s, d), &|d| rf_win::bench::shell_copy_quiet(&s, d), cancel);
+        let mut v = versus(2, &scratch, &|d| our_copy(&s, d, cancel.clone()), &|d| rf_win::bench::shell_copy_quiet_cancellable(&s, d, cancel.clone()), cancel.as_ref());
         v.files = 10_000;
         v.bytes = 10_000 * 4096;
         engines.copy_small = Some(v);
         step("copy: one 1 GB file".into());
         let b = [big.clone()];
-        let mut v = versus(2, &scratch, &|d| our_copy(&b, d), &|d| rf_win::bench::shell_copy_quiet(&b, d), cancel);
+        let mut v = versus(2, &scratch, &|d| our_copy(&b, d, cancel.clone()), &|d| rf_win::bench::shell_copy_quiet_cancellable(&b, d, cancel.clone()), cancel.as_ref());
         v.files = 1;
         v.bytes = 1 << 30;
         engines.copy_big = Some(v);
@@ -709,17 +709,17 @@ pub fn run(plan: &Plan, progress: &dyn Fn(Progress), cancel: &AtomicBool) -> any
     // 10 000 small files, the copy not counted
     if let (true, false, Some((small, _))) = (plan.engines, cancel.load(Ordering::Relaxed), &copy_src) {
         let folder = |d: &Path| -> anyhow::Result<Vec<PathBuf>> {
-            our_copy(std::slice::from_ref(small), d)?;
+            our_copy(std::slice::from_ref(small), d, cancel.clone())?;
             Ok(vec![d.join(small.file_name().unwrap_or_default())])
         };
         step("Recycle Bin: a folder of 10 000 files".into());
-        let mut v = versus_prepared(2, &scratch, &folder, &|items, _| our_recycle(items), &|items, _| {
+        let mut v = versus_prepared(2, &scratch, &folder, &|items, _| our_recycle(items, cancel.clone()), &|items, _| {
             rf_win::bench::shell_delete_quiet(items, true).map(|pairs| bin_leftovers(&pairs))
         }, cancel);
         v.files = 10_000;
         engines.recycle = Some(v);
         step("delete for good: a folder of 10 000 files".into());
-        let mut v = versus_prepared(2, &scratch, &folder, &|items, _| our_delete(items), &|items, _| {
+        let mut v = versus_prepared(2, &scratch, &folder, &|items, _| our_delete(items, cancel.clone()), &|items, _| {
             rf_win::bench::shell_delete_quiet(items, false).map(|_| Vec::new())
         }, cancel);
         v.files = 10_000;
@@ -739,7 +739,7 @@ pub fn run(plan: &Plan, progress: &dyn Fn(Progress), cancel: &AtomicBool) -> any
             std::fs::create_dir_all(d.join("to"))?;
             Ok(v)
         };
-        let mut v = versus_prepared(2, &scratch, &files, &|items, d| our_move(items, &d.join("to")), &|items, d| {
+        let mut v = versus_prepared(2, &scratch, &files, &|items, d| our_move(items, &d.join("to"), cancel.clone()), &|items, d| {
             rf_win::bench::shell_move_quiet(items, &d.join("to")).map(|_| Vec::new())
         }, cancel);
         v.files = 10_000;
@@ -806,7 +806,8 @@ mod tests {
         let scratch = root.join("scratch");
         std::fs::create_dir_all(&scratch).unwrap();
         let s = [src.clone()];
-        let v = versus(1, &scratch, &|d| our_copy(&s, d), &|d| rf_win::bench::shell_copy_quiet(&s, d), &AtomicBool::new(false));
+        let test_cancel = Arc::new(AtomicBool::new(false));
+        let v = versus(1, &scratch, &|d| our_copy(&s, d, test_cancel.clone()), &|d| rf_win::bench::shell_copy_quiet_cancellable(&s, d, test_cancel.clone()), test_cancel.as_ref());
         assert!(v.ours_ms.is_some() && v.windows_ms.is_some(), "{v:?}");
         assert!(v.ours_cpu_ms.is_some_and(|c| c >= 0.0) && v.windows_cpu_ms.is_some_and(|c| c > 0.0), "{v:?}");
         assert!(v.ours_mb.is_some_and(|m| m >= 0.0) && v.windows_mb.is_some_and(|m| m >= 0.0), "{v:?}");
@@ -860,7 +861,7 @@ mod files_live {
         let path = super::FilesSession::settings_path().unwrap();
         let before = super::FilesSession::read(&path).unwrap();
         let plan = super::Plan { apps: vec![files], open: vec![super::OpenTest::Files1k], copy: false, engines: false };
-        let r = super::run(&plan, &|_| {}, &std::sync::atomic::AtomicBool::new(false)).unwrap();
+        let r = super::run(&plan, &|_| {}, &Arc::new(std::sync::atomic::AtomicBool::new(false))).unwrap();
         eprintln!("{:?}", r.open[0].apps[0].median().map(|m| (m.settled_ms, m.shared)));
         std::thread::sleep(std::time::Duration::from_secs(17));
         let after = super::FilesSession::read(&path).unwrap();
@@ -927,7 +928,7 @@ mod live_arke {
         use rf_win::bench::{App, AppKind, measure_open};
         use std::path::PathBuf;
         use std::time::Duration;
-        let cancel = std::sync::atomic::AtomicBool::new(false);
+        let cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let mut ours = super::rustyfiles_app();
         if let Some(exe) = std::env::var_os("RF_BENCH_RUSTYFILES") {
             ours.exe = PathBuf::from(exe);
