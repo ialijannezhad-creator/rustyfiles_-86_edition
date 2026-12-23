@@ -90,17 +90,29 @@ fn needs_shell(op: Op) -> anyhow::Result<()> {
 /// Copies `sources` into `dest_dir` with the shell's engine and the given FOF_* flags (no undo
 /// record unless the flags ask for one).
 pub fn shell_copy(sources: &[PathBuf], dest_dir: &Path, flags: u32) -> anyhow::Result<()> {
+    shell_copy_with_cancel(sources, dest_dir, flags, Arc::new(AtomicBool::new(false)))
+}
+
+/// The benchmark's shell copy, with the same cancellation flag as the rest of the speed test.
+pub fn shell_copy_with_cancel(sources: &[PathBuf], dest_dir: &Path, flags: u32, cancel: Arc<AtomicBool>) -> anyhow::Result<()> {
     needs_shell(Op::Copy)?;
     let (sources, dest_dir) = (sources.to_vec(), dest_dir.to_path_buf());
     engine(Op::Copy, move |life| {
+        if cancel.load(Ordering::Relaxed) {
+            anyhow::bail!("cancelled");
+        }
         let op = new_op(flags)?;
         let dest = item(&dest_dir)?;
         for s in &sources {
+            if cancel.load(Ordering::Relaxed) {
+                anyhow::bail!("cancelled");
+            }
             let it = item(s)?;
             life.beat();
             unsafe { op.CopyItem(&it, &dest, PCWSTR::null(), None)? };
         }
-        anyhow::ensure!(perform_tracked(&op, quiet_tracker(), life)?, "the copy was aborted");
+        let tracker = Arc::new(Tracker::new(Box::new(|_, _, _| {}), cancel));
+        anyhow::ensure!(perform_tracked(&op, tracker, life)?, "the copy was aborted");
         Ok(())
     })
 }
