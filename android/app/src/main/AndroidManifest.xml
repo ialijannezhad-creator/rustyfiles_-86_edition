@@ -2,6 +2,7 @@
     <application
         android:allowBackup="true"
         android:label="RustyFiles"
+        android:icon="@drawable/ic_rustyfiles"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:supportsRtl="true">
         <activity
