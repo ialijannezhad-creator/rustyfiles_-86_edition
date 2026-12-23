@@ -6,6 +6,7 @@
 //!
 //! Blocking, with COM: call from a worker thread, never the UI thread.
 
+use crate::win32::{GetClassLongPtrW, GetWindowLongPtrW, SetClassLongPtrW, SetWindowLongPtrW};
 use std::path::Path;
 
 use super::model::IconSource;
