@@ -12,7 +12,7 @@ pub mod read;
 /// program the entry is pasted into keeps the keyboard. Whether this is enough for a toolkit window is to be seen on a screen.
 pub fn make_no_activate(hwnd: isize) {
     use windows::Win32::Foundation::HWND;
-    use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, GetWindowLongPtrW, SetWindowLongPtrW, WS_EX_NOACTIVATE};
+    use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, WS_EX_NOACTIVATE};
     unsafe {
         let h = HWND(hwnd as *mut _);
         let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
