@@ -1314,7 +1314,7 @@ mod tests {
         let mut apps = vec![crate::bench::rustyfiles_app(), crate::bench::rustyfiles_warm_app()];
         apps.extend(rf_win::bench::detect().into_iter().filter(|a| matches!(a.kind, AppKind::Explorer | AppKind::Arke)));
         let plan = crate::bench::Plan { apps, open: vec![crate::bench::OpenTest::Files100k], copy: false, engines: false };
-        let r = crate::bench::run(&plan, &|_| {}, &std::sync::atomic::AtomicBool::new(false)).unwrap();
+        let r = crate::bench::run(&plan, &|_| {}, &Arc::new(std::sync::atomic::AtomicBool::new(false))).unwrap();
         match kept {
             Some(b) => std::fs::write(&last, b).unwrap(),
             None => {
