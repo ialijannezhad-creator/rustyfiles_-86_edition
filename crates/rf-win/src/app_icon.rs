@@ -5,6 +5,7 @@
 //!
 //! Only shortcuts whose target is a `rustyfiles.exe` are touched: a user's own shortcut of the same name to something else stays.
 
+use crate::win32::{GetClassLongPtrW, GetWindowLongPtrW, SetClassLongPtrW, SetWindowLongPtrW};
 use std::path::{Path, PathBuf};
 
 use crate::shortcut;
