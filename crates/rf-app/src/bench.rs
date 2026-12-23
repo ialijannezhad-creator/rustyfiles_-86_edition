@@ -393,7 +393,7 @@ fn bin_leftovers(pairs: &[(PathBuf, PathBuf)]) -> Vec<PathBuf> {
 
 /// Our Recycle Bin exactly as a delete uses it (the fast one; what it would leave to Windows makes the run fail, as it is not ours).
 fn our_recycle(items: &[PathBuf], cancel: Arc<AtomicBool>) -> anyhow::Result<Vec<PathBuf>> {
-    let t = quiet_tracker(cancel.as_ref());
+    let t = quiet_tracker(cancel);
     let rest = rf_win::fastrecycle::recycle(items, &t);
     let left = bin_leftovers(&t.results.lock().unwrap());
     anyhow::ensure!(rest.is_empty(), "our Recycle Bin left {} item(s) to Windows (not a fixed NTFS drive?)", rest.len());
