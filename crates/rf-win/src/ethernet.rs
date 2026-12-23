@@ -129,12 +129,13 @@ pub fn set_enabled(name: &str, on: bool) -> Outcome {
         if let Err(e) = ShellExecuteExW(&mut info) {
             return if e.code() == ERROR_CANCELLED.to_hresult() { Outcome::Declined } else { Outcome::Failed };
         }
-        if info.hProcess.is_invalid() {
+        let process = info.hProcess;
+        if process.is_invalid() {
             return Outcome::Failed;
         }
-        let waited = WaitForSingleObject(info.hProcess, 30_000);
+        let waited = WaitForSingleObject(process, 30_000);
         let mut code = 1u32;
-        let ok = waited == WAIT_OBJECT_0 && GetExitCodeProcess(info.hProcess, &mut code).is_ok() && code == 0;
+        let ok = waited == WAIT_OBJECT_0 && GetExitCodeProcess(process, &mut code).is_ok() && code == 0;
         let _ = CloseHandle(info.hProcess);
         if ok { Outcome::Done } else { Outcome::Failed }
     }
