@@ -235,15 +235,15 @@ class MainActivity:ComponentActivity(){
                 if(newFolderDialog)AlertDialog(onDismissRequest={newFolderDialog=false},title={Text("New folder")},
                     text={OutlinedTextField(value=newFolderName,onValueChange={newFolderName=it},label={Text("Folder name")},singleLine=true)},
                     confirmButton={TextButton(onClick={val n=newFolderName.trim();if(n.isNotEmpty())current?.createDirectory(n);newFolderName="";newFolderDialog=false;refresh()}){Text("Create")}},
-                    dismissButton={TextButton(onClick={newFolderDialog=false}){Text("Cancel")})})
+                    dismissButton={TextButton(onClick={newFolderDialog=false}){Text("Cancel")}})
                 renameTarget?.let{target->AlertDialog(onDismissRequest={renameTarget=null},title={Text("Rename")},
                     text={OutlinedTextField(value=renameName,onValueChange={renameName=it},singleLine=true)},
                     confirmButton={TextButton(onClick={val n=renameName.trim();if(n.isNotEmpty())target.renameTo(n);renameTarget=null;refresh()}){Text("Rename")}},
-                    dismissButton={TextButton(onClick={renameTarget=null}){Text("Cancel")})})}
+                    dismissButton={TextButton(onClick={renameTarget=null}){Text("Cancel")}})}
                 if(deleteTargets.isNotEmpty())AlertDialog(onDismissRequest={deleteTargets=emptyList()},title={Text("Delete "+deleteTargets.size+" item(s)?")},
                     text={Text("This action uses the Android storage provider and may not be undoable.")},
                     confirmButton={TextButton(onClick={deleteTargets.forEach{it.delete()};deleteTargets=emptyList();refresh()}){Text("Delete",color=Color(0xFFFF7777))}},
-                    dismissButton={TextButton(onClick={deleteTargets=emptyList()}){Text("Cancel")})})
+                    dismissButton={TextButton(onClick={deleteTargets=emptyList()}){Text("Cancel")}})
                 if(sortDialog)AlertDialog(onDismissRequest={sortDialog=false},title={Text("Sort and view")},text={
                     Column{
                         SortMode.values().forEach{m->Row(Modifier.fillMaxWidth().clickable{sort=m}.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
@@ -252,12 +252,12 @@ class MainActivity:ComponentActivity(){
                         }}
                         Row(verticalAlignment=Alignment.CenterVertically){Switch(checked=descending,onCheckedChange={descending=it});Spacer(Modifier.width(8.dp));Text("Descending")}
                     }
-                },confirmButton={TextButton(onClick={sortDialog=false}){Text("Done")})})
+                },confirmButton={TextButton(onClick={sortDialog=false}){Text("Done")}})
                 if(settingsDialog)AlertDialog(onDismissRequest={settingsDialog=false},title={Text("RustyFiles settings")},
                     text={Text("Storage access\nAndroid uses the system Storage Access Framework. You choose which folders RustyFiles can access.\n\nAppearance\nGraphite dark theme with RustyFiles orange accent.\n\nAdditional desktop settings are being ported.")},
-                    confirmButton={TextButton(onClick={settingsDialog=false}){Text("Close")})})
+                    confirmButton={TextButton(onClick={settingsDialog=false}){Text("Close")}})
                 if(messageDialog)AlertDialog(onDismissRequest={messageDialog=false},title={Text("RustyFiles")},text={Text(message)},
-                    confirmButton={TextButton(onClick={messageDialog=false}){Text("OK")})})
+                    confirmButton={TextButton(onClick={messageDialog=false}){Text("OK")}})
                 if(progressDialog)AlertDialog(onDismissRequest={if(!transferRunning)progressDialog=false},title={Text(if(transferRunning)"Transferring files"else"Transfer result")},
                     text={Column{
                         if(transferRunning){
@@ -268,7 +268,7 @@ class MainActivity:ComponentActivity(){
                             Text(progress?.let{formatSize(it.bytesCopied)+" / "+formatSize(it.totalBytes)+" • "+formatSize(it.bytesPerSecond)+"/s"}?:"Starting…",color=Muted)
                         }else Text(message)
                     }},
-                    confirmButton={if(transferRunning)TextButton(onClick={transferTask?.cancel()}){Text("Cancel")})else TextButton(onClick={progressDialog=false}){Text("OK")})})
+                    confirmButton={if(transferRunning)TextButton(onClick={transferTask?.cancel()}){Text("Cancel")}else TextButton(onClick={progressDialog=false}){Text("OK")}})
             }
         }
     }
