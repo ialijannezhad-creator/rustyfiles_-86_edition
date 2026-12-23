@@ -14,6 +14,11 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest probe for a branch; every source commit starts a fresh check.
+concurrency:
+  group: rustyfiles-x86-probe-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check-i686-msvc:
     name: Check i686-pc-windows-msvc
