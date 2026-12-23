@@ -1,8 +1,9 @@
 //! Small top-level window helpers that GPUI does not expose.
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use crate::win32::{GetClassLongPtrW, GetWindowLongPtrW, SetClassLongPtrW, SetWindowLongPtrW};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetWindowLongPtrW, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos,
+    GWL_EXSTYLE, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos,
     WS_EX_TOPMOST,
 };
 
@@ -186,7 +187,7 @@ pub fn fit_popup_frame(hwnd: isize, radius_dip: u32) -> windows::core::Result<()
     use windows::Win32::UI::Shell::SetWindowSubclass;
     use windows::Win32::UI::WindowsAndMessaging::{
         GWL_STYLE, GetClientRect, SPI_SETNONCLIENTMETRICS, SWP_FRAMECHANGED, SWP_NOOWNERZORDER, SWP_NOZORDER,
-        SendMessageW, SetWindowLongPtrW, WM_SETTINGCHANGE, WS_CAPTION, WS_EX_WINDOWEDGE, WS_POPUP,
+        SendMessageW, WM_SETTINGCHANGE, WS_CAPTION, WS_EX_WINDOWEDGE, WS_POPUP,
     };
     let h = HWND(hwnd as *mut _);
     unsafe {
@@ -293,7 +294,7 @@ pub fn set_round_corners(hwnd: isize) {
 /// it and minimizes with it, like the owner's own dialog.
 pub fn set_owner(hwnd: isize, owner: isize) {
     use windows::Win32::Foundation::HWND;
-    use windows::Win32::UI::WindowsAndMessaging::{GWLP_HWNDPARENT, SetWindowLongPtrW};
+    use windows::Win32::UI::WindowsAndMessaging::{GWLP_HWNDPARENT};
     unsafe {
         SetWindowLongPtrW(HWND(hwnd as *mut _), GWLP_HWNDPARENT, owner);
     }
@@ -582,7 +583,7 @@ pub fn place_behind(hwnd: isize, behind: isize) {
 
 /// Makes a popup window click-through (`WS_EX_TRANSPARENT`) so mouse events pass through to the window underneath.
 pub fn set_click_through(hwnd: isize) {
-    use windows::Win32::UI::WindowsAndMessaging::{SetWindowLongPtrW, WS_EX_TRANSPARENT};
+    use windows::Win32::UI::WindowsAndMessaging::{WS_EX_TRANSPARENT};
     let h = HWND(hwnd as *mut _);
     unsafe {
         let ex = GetWindowLongPtrW(h, GWL_EXSTYLE) as u32;
@@ -658,7 +659,7 @@ unsafe extern "system" fn no_activate_proc(
 /// itself is still delivered). Must run on the thread that owns the window, after the window exists. A failure is
 /// logged and otherwise quiet, like the dock island's own mouse-activation answer.
 pub fn answer_no_activate(hwnd: isize) {
-    use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, GWLP_WNDPROC, GetWindowLongPtrW, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, WS_EX_NOACTIVATE};
+    use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, GWLP_WNDPROC, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos, WS_EX_NOACTIVATE};
     if hwnd == 0 || no_activate_previous(hwnd).is_some() {
         return;
     }
@@ -748,7 +749,7 @@ fn popup_frame_follows_the_client_without_changing_activation() {
     use windows::Win32::Foundation::{POINT, RECT};
     use windows::Win32::Graphics::Gdi::{ClientToScreen, CreateRectRgn, DeleteObject, GetWindowRgn, PtInRegion};
     use windows::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, DestroyWindow, GetClientRect, GetWindowLongPtrW, GetWindowRect, GWL_EXSTYLE, SWP_NOACTIVATE,
+        CreateWindowExW, DestroyWindow, GetClientRect, GetWindowRect, GWL_EXSTYLE, SWP_NOACTIVATE,
         SWP_NOMOVE, SWP_NOZORDER, SetWindowPos, WINDOW_EX_STYLE, WS_CAPTION, WS_CLIPSIBLINGS, WS_EX_NOACTIVATE,
         WS_EX_TOOLWINDOW, WS_EX_WINDOWEDGE, WS_EX_TOPMOST,
     };
