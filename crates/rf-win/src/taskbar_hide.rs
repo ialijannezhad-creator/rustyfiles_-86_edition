@@ -20,6 +20,7 @@
 //! never start the thread.
 
 use std::ffi::c_void;
+use crate::win32::{GetClassLongPtrW, GetWindowLongPtrW, SetClassLongPtrW, SetWindowLongPtrW};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -493,7 +494,7 @@ unsafe fn sync_timer(hwnd: HWND, ctx: &Ctx) {
 
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     use windows::Win32::UI::WindowsAndMessaging::{
-        CREATESTRUCTW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetWindowLongPtrW, KillTimer, PostQuitMessage, SetTimer, SetWindowLongPtrW, WM_DESTROY, WM_DISPLAYCHANGE, WM_ENDSESSION, WM_NCCREATE,
+        CREATESTRUCTW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, KillTimer, PostQuitMessage, SetTimer, WM_DESTROY, WM_DISPLAYCHANGE, WM_ENDSESSION, WM_NCCREATE,
         WM_SETTINGCHANGE, WM_TIMER,
     };
     const SPI_SETWORKAREA: usize = 0x002F;
