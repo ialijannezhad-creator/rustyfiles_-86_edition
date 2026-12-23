@@ -11,6 +11,7 @@ pub mod read;
 /// Makes the window one that a click does not bring to the front (`WS_EX_NOACTIVATE`), so that the panel can be clicked while the
 /// program the entry is pasted into keeps the keyboard. Whether this is enough for a toolkit window is to be seen on a screen.
 pub fn make_no_activate(hwnd: isize) {
+use crate::win32::{GetClassLongPtrW, GetWindowLongPtrW, SetClassLongPtrW, SetWindowLongPtrW};
     use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, WS_EX_NOACTIVATE};
     unsafe {
