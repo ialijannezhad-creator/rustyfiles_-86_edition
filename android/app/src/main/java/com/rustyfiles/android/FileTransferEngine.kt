@@ -38,11 +38,12 @@ object FileTransferEngine {
 
     class TransferTask internal constructor(
         private val cancelledFlag: AtomicBoolean,
+        private val started: AtomicBoolean,
         private val future: Future<*>
     ) {
         fun cancel() {
             cancelledFlag.set(true)
-            future.cancel(true)
+            if (started.get()) future.cancel(true)
         }
         val isCancelled: Boolean get() = cancelledFlag.get()
     }
@@ -66,7 +67,9 @@ object FileTransferEngine {
         onFinished: (Result) -> Unit
     ): TransferTask {
         val cancelled = AtomicBoolean(false)
+        val started = AtomicBoolean(false)
         val future = worker.submit {
+            started.set(true)
             var completed = 0
             val failed = mutableListOf<String>()
             val totalBytes = sources.sumOf { measureBytes(it) }
@@ -98,7 +101,7 @@ object FileTransferEngine {
             val result = Result(completed, failed, cancelled.get() || Thread.currentThread().isInterrupted)
             main.post { onFinished(result) }
         }
-        return TransferTask(cancelled, future)
+        return TransferTask(cancelled, started, future)
     }
 
     private fun measureBytes(node: DocumentFile): Long {
