@@ -752,6 +752,9 @@ pub fn run(plan: &Plan, progress: &dyn Fn(Progress), cancel: &Arc<AtomicBool>) -
         engines.move_files = Some(v);
     }
     let _ = std::fs::remove_dir_all(&scratch);
+    if cancel.load(Ordering::Relaxed) {
+        anyhow::bail!("cancelled");
+    }
 
     let when = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
     let r = Results { when, version: crate::installer::version(), machine, open, engines };
