@@ -1279,7 +1279,7 @@ mod tests {
         let kept = std::fs::read(&last).ok();
         let warm = crate::bench::rustyfiles_warm_app();
         let plan = crate::bench::Plan { apps: vec![crate::bench::rustyfiles_app(), warm.clone()], open: vec![crate::bench::OpenTest::Files10k], copy: false, engines: false };
-        let r = crate::bench::run(&plan, &|_| {}, &std::sync::atomic::AtomicBool::new(false)).unwrap();
+        let r = crate::bench::run(&plan, &|_| {}, &Arc::new(std::sync::atomic::AtomicBool::new(false))).unwrap();
         match kept {
             Some(b) => std::fs::write(&last, b).unwrap(),
             None => {
