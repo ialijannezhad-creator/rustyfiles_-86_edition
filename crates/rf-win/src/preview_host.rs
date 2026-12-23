@@ -9,6 +9,7 @@
 //! host when opening or switching away from a previewed PDF (issue 471).
 
 use std::cell::RefCell;
+use crate::win32::{GetClassLongPtrW, GetWindowLongPtrW, SetClassLongPtrW, SetWindowLongPtrW};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicIsize, AtomicU64, Ordering};
 
@@ -774,7 +775,7 @@ fn owner_can_show(owner: isize) -> bool {
 /// window was shown first and hidden after it, and the next video played behind a black window.
 unsafe fn detach_window(hwnd: HWND) {
     use windows::Win32::System::Threading::GetCurrentThreadId;
-    use windows::Win32::UI::WindowsAndMessaging::{GWLP_HWNDPARENT, GetWindowThreadProcessId, SWP_HIDEWINDOW, SWP_NOMOVE, SWP_NOSIZE, SetWindowLongPtrW};
+    use windows::Win32::UI::WindowsAndMessaging::{GWLP_HWNDPARENT, GetWindowThreadProcessId, SWP_HIDEWINDOW, SWP_NOMOVE, SWP_NOSIZE};
     unsafe {
         if GetWindowThreadProcessId(hwnd, None) == GetCurrentThreadId() {
             let _ = SetWindowPos(hwnd, None, 0, 0, 0, 0, SWP_HIDEWINDOW | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE);
@@ -1034,8 +1035,8 @@ fn position_hidden(hwnd: HWND, rect: RECT) {
 /// to the front (issues 75 and 471). A window already attached and shown at `rect` is left alone.
 fn attach_and_position(hwnd: HWND, owner: isize, rect: RECT) {
     use windows::Win32::UI::WindowsAndMessaging::{
-        GW_HWNDPREV, GWL_EXSTYLE, GWLP_HWNDPARENT, GetWindow, GetWindowLongPtrW, GetWindowRect,
-        HWND_NOTOPMOST, HWND_TOPMOST, IsWindowVisible, SetWindowLongPtrW, WS_EX_TOPMOST, SWP_NOMOVE, SWP_NOSIZE,
+        GW_HWNDPREV, GWL_EXSTYLE, GWLP_HWNDPARENT, GetWindow, GetWindowRect,
+        HWND_NOTOPMOST, HWND_TOPMOST, IsWindowVisible, WS_EX_TOPMOST, SWP_NOMOVE, SWP_NOSIZE,
     };
     if !owner_can_show(owner) {
         unsafe { detach_window(hwnd) };
