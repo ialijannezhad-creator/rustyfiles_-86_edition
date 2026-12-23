@@ -1,0 +1,118 @@
+name: Windows x86 packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - port/windows-x86
+    paths:
+      - ".github/workflows/x86-packages.yml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "scripts/vpk-sign.ps1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rustyfiles-x86-packages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Build x86 installer and portable package
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Rust and x86 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: i686-pc-windows-msvc
+
+      - name: Restore Rust build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: rustyfiles-i686-msvc-probe
+
+      - name: Build x86 application and helpers
+        run: cargo build --release --locked --target i686-pc-windows-msvc -p rf-app -p rf-dialog -p rf-shellguard -p rf-elevate -p rf-launcher
+
+      - name: Collect and verify x86 binaries
+        shell: pwsh
+        run: |
+          $out = "target/i686-pc-windows-msvc/release"
+          $files = @("rustyfiles.exe", "directlook.exe", "rustyfiles-shellguard.exe", "rustyfiles-elevated.exe", "rustyfiles-launcher.exe", "rustyfiles_dialog.dll")
+          New-Item -ItemType Directory -Force publish-x86, launcher/x86 | Out-Null
+          foreach ($name in $files) {
+            $source = Join-Path $out $name
+            if (-not (Test-Path $source)) { throw "Missing build output: $source" }
+            $bytes = [System.IO.File]::ReadAllBytes($source)
+            if ($bytes.Length -lt 64 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "$name is not a valid PE executable" }
+            $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+            if ($pe -lt 0 -or ($pe + 6) -gt $bytes.Length -or $bytes[$pe] -ne 0x50 -or $bytes[$pe + 1] -ne 0x45 -or $bytes[$pe + 2] -ne 0 -or $bytes[$pe + 3] -ne 0) { throw "$name has an invalid PE header" }
+            $machine = [BitConverter]::ToUInt16($bytes, $pe + 4)
+            if ($machine -ne 0x014C) { throw "$name is not x86 (machine 0x$($machine.ToString('X4')))" }
+            if ($name -eq "rustyfiles-launcher.exe") {
+              Copy-Item $source launcher/x86/
+            } else {
+              Copy-Item $source publish-x86/
+            }
+          }
+          Copy-Item LICENSE publish-x86/
+
+      - name: Install Velopack CLI
+        run: dotnet tool install -g vpk --version 1.2.161
+
+      - name: Read application version
+        id: version
+        shell: pwsh
+        run: |
+          $text = Get-Content Cargo.toml -Raw
+          if ($text -notmatch '(?s)\[workspace\.package\].*?version\s*=\s*"([^"]+)"') { throw "Could not read workspace version from Cargo.toml" }
+          $version = $Matches[1]
+          "version=$version" | Out-File -Append $env:GITHUB_OUTPUT
+          Write-Host "Packaging RustyFiles $version for Windows x86"
+
+      - name: Pack x86 Setup.exe and Portable.zip
+        shell: pwsh
+        run: |
+          vpk pack -u rustyfiles -v "${{ steps.version.outputs.version }}" -r win-x86 -c win-x86 -o Releases-x86 -p publish-x86 -e rustyfiles.exe --packTitle rustyfiles --packAuthors "Özer Güzel" -i crates/rf-app/assets/rustyfiles.ico -s crates/rf-app/assets/splash.gif --splashProgressColor "#ff6a1a" --signParallel 1 --signTemplate "powershell -NoProfile -ExecutionPolicy Bypass -File ${{ github.workspace }}/scripts/vpk-sign.ps1 ${{ github.workspace }}/launcher/x86/rustyfiles-launcher.exe {{file}}"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $setup = "Releases-x86/rustyfiles-win-x86-Setup.exe"
+          $portable = "Releases-x86/rustyfiles-win-x86-Portable.zip"
+          foreach ($path in @($setup, $portable)) {
+            if (-not (Test-Path $path)) { throw "Expected package was not created: $path" }
+            Write-Host "$path : $((Get-Item $path).Length) bytes"
+          }
+
+      - name: Verify portable launcher
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead("Releases-x86/rustyfiles-win-x86-Portable.zip")
+          try {
+            $entry = $zip.Entries | Where-Object FullName -eq "rustyfiles.exe" | Select-Object -First 1
+            if (-not $entry) { throw "Portable archive does not contain root rustyfiles.exe" }
+            $temp = Join-Path $env:RUNNER_TEMP "portable-rustyfiles.exe"
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $temp, $true)
+            $actual = (Get-FileHash $temp).Hash
+            $expected = (Get-FileHash "launcher/x86/rustyfiles-launcher.exe").Hash
+            if ($actual -ne $expected) { throw "Portable archive does not contain the expected x86 launcher" }
+            Write-Host "Portable archive launcher verified."
+          } finally {
+            $zip.Dispose()
+          }
+
+      - name: Upload x86 installer and portable archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rustyfiles-windows-x86-packages
+          path: |
+            Releases-x86/rustyfiles-win-x86-Setup.exe
+            Releases-x86/rustyfiles-win-x86-Portable.zip
+          if-no-files-found: error
+          retention-days: 14
