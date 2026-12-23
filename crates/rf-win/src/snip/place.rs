@@ -20,6 +20,7 @@
 //!
 //! COMPILED, UNIT-TESTED FOR WHAT IS PURE, NEVER RUN against a real window in this increment: the live test is the lead's.
 
+use crate::win32::{GetClassLongPtrW, GetWindowLongPtrW, SetClassLongPtrW, SetWindowLongPtrW};
 use std::sync::Mutex;
 
 use rf_core::desktop::geom::Rect;
