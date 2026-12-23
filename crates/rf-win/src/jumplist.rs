@@ -75,7 +75,8 @@ fn shell_folder_icon(path: &Path) -> Option<(String, i32)> {
     if got == 0 {
         return None;
     }
-    let file = from_wide(&info.szDisplayName);
+    let display_name = info.szDisplayName;
+    let file = from_wide(&display_name);
     usable_icon(PathBuf::from(crate::folder_custom::expand_env(&file)), info.iIcon, path)
 }
 
