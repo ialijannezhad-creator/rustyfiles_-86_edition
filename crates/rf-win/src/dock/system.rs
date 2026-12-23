@@ -1092,7 +1092,8 @@ unsafe fn apply_other_bands(system: windows::Win32::Foundation::HWND, ctx: &mut 
 /// which looks at every band then.
 unsafe fn other_bar_window(system: windows::Win32::Foundation::HWND) -> Option<isize> {
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-    use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, GWLP_USERDATA, RegisterClassExW, SetWindowLongPtrW, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP};
+    use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, GWLP_USERDATA, RegisterClassExW, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP};
+    use crate::win32::SetWindowLongPtrW;
     use windows::core::w;
     unsafe {
         let hinst = GetModuleHandleW(None).ok()?;
@@ -1185,6 +1186,7 @@ unsafe extern "system" fn on_fullscreen_event(
 fn run(ctx: Box<Ctx>, tx: std::sync::mpsc::Sender<Result<isize, String>>) {
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent};
+    use crate::win32::{GetWindowLongPtrW, SetWindowLongPtrW};
     use windows::Win32::UI::WindowsAndMessaging::{
         CreateWindowExW, DispatchMessageW, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART,
         EVENT_SYSTEM_MOVESIZEEND, GetMessageW, MSG, RegisterClassExW, RegisterShellHookWindow, SetTimer, TranslateMessage,
@@ -1248,7 +1250,7 @@ fn run(ctx: Box<Ctx>, tx: std::sync::mpsc::Sender<Result<isize, String>>) {
 unsafe extern "system" fn wndproc(hwnd: windows::Win32::Foundation::HWND, msg: u32, wp: windows::Win32::Foundation::WPARAM, lp: windows::Win32::Foundation::LPARAM) -> windows::Win32::Foundation::LRESULT {
     use windows::Win32::Foundation::LRESULT;
     use windows::Win32::UI::WindowsAndMessaging::{
-        CREATESTRUCTW, DefWindowProcW, DeregisterShellHookWindow, DestroyWindow, GWLP_USERDATA, GetWindowLongPtrW, KillTimer, PostQuitMessage, SetTimer, SetWindowLongPtrW, WM_CLOSE, WM_DESTROY,
+        CREATESTRUCTW, DefWindowProcW, DeregisterShellHookWindow, DestroyWindow, GWLP_USERDATA, KillTimer, PostQuitMessage, SetTimer, WM_CLOSE, WM_DESTROY,
         WM_DISPLAYCHANGE, WM_ENDSESSION, WM_NCCREATE, WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_THEMECHANGED, WM_TIMECHANGE, WM_TIMER,
     };
     // WM_DWMCOLORIZATIONCOLORCHANGED
