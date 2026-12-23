@@ -28,6 +28,7 @@
 //! anything useful without Explorer, which the test copy never has.
 
 use std::sync::OnceLock;
+use crate::win32::{GetClassLongPtrW, GetWindowLongPtrW, SetClassLongPtrW, SetWindowLongPtrW};
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
@@ -251,7 +252,7 @@ fn run(tx: Sender<u16>, ready: Sender<Result<isize, String>>) {
             let _ = ready.send(Err("RegisterShellHookWindow failed".into()));
             return;
         }
-        let ptr = windows::Win32::UI::WindowsAndMessaging::GetWindowLongPtrW(hwnd, windows::Win32::UI::WindowsAndMessaging::GWLP_USERDATA) as *mut State;
+        let ptr = crate::win32::GetWindowLongPtrW(hwnd, windows::Win32::UI::WindowsAndMessaging::GWLP_USERDATA) as *mut State;
         if !ptr.is_null() {
             ensure_taskman(&mut *ptr, false);
         }
@@ -396,7 +397,7 @@ unsafe fn ensure_taskman(state: &mut State, reclaim: bool) {
 unsafe extern "system" fn wndproc(hwnd: windows::Win32::Foundation::HWND, msg: u32, wp: windows::Win32::Foundation::WPARAM, lp: windows::Win32::Foundation::LPARAM) -> windows::Win32::Foundation::LRESULT {
     use windows::Win32::Foundation::LRESULT;
     use windows::Win32::UI::WindowsAndMessaging::{
-        CREATESTRUCTW, DefWindowProcW, DeregisterShellHookWindow, DestroyWindow, GWLP_USERDATA, GetWindowLongPtrW, PostQuitMessage, SetWindowLongPtrW, WM_CLOSE, WM_DESTROY, WM_NCCREATE,
+        CREATESTRUCTW, DefWindowProcW, DeregisterShellHookWindow, DestroyWindow, GWLP_USERDATA, PostQuitMessage, WM_CLOSE, WM_DESTROY, WM_NCCREATE,
     };
     unsafe {
         if msg == WM_NCCREATE {
