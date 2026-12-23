@@ -271,7 +271,7 @@ fn make_images(dir: &Path, n: usize, report: &dyn Fn(f32)) -> anyhow::Result<()>
 }
 
 /// 10 000 files of 4 KB in 100 folders, and one 1 GB file.
-fn make_copy_sources(root: &Path, report: &dyn Fn(f32)) -> std::io::Result<(PathBuf, PathBuf)> {
+fn make_copy_sources(root: &Path, report: &dyn Fn(f32), cancel: &AtomicBool) -> anyhow::Result<(PathBuf, PathBuf)> {
     let small = root.join("copy small");
     let big = root.join("copy big.bin");
     let done = root.join(".rf-bench-copy-done");
@@ -280,6 +280,7 @@ fn make_copy_sources(root: &Path, report: &dyn Fn(f32)) -> std::io::Result<(Path
     }
     let _ = std::fs::remove_dir_all(&small);
     for d in 0..100 {
+        if cancel.load(Ordering::Relaxed) { anyhow::bail!("cancelled"); }
         let dir = small.join(format!("folder {d:03}"));
         std::fs::create_dir_all(&dir)?;
         for f in 0..100u32 {
@@ -292,6 +293,7 @@ fn make_copy_sources(root: &Path, report: &dyn Fn(f32)) -> std::io::Result<(Path
     let chunk: Vec<u8> = (0..(4u32 << 20)).map(|i| (i.wrapping_mul(2654435761) >> 24) as u8).collect();
     let mut f = std::io::BufWriter::new(std::fs::File::create(&big)?);
     for k in 0..256 {
+        if cancel.load(Ordering::Relaxed) { anyhow::bail!("cancelled"); }
         f.write_all(&chunk)?;
         if k % 16 == 0 {
             report(0.5 + k as f32 / 512.0);
@@ -596,7 +598,11 @@ pub fn run(plan: &Plan, progress: &dyn Fn(Progress), cancel: &Arc<AtomicBool>) -
     }
     let copy_ok = plan.copy && free_space(&root) > 4 << 30;
     let copy_src = if copy_ok || plan.engines {
-        Some(make_copy_sources(&root, &|f| progress(Progress::Preparing("copy".into(), f)))?)
+        Some(match make_copy_sources(&root, &|f| progress(Progress::Preparing("copy".into(), f)), cancel.as_ref()) {
+            Ok(src) => src,
+            Err(e) if cancel.load(Ordering::Relaxed) => anyhow::bail!("cancelled"),
+            Err(e) => return Err(e),
+        })
     } else {
         None
     };
@@ -689,7 +695,7 @@ pub fn run(plan: &Plan, progress: &dyn Fn(Progress), cancel: &Arc<AtomicBool>) -
             let mut v = versus(
                 2,
                 &scratch,
-                &|d| rf_archive::extract(&zip, d, &mut |_| {}, &|| false).map(|_| ()).map_err(|e| anyhow::anyhow!("{e}")),
+                &|d| rf_archive::extract(&zip, d, &mut |_| {}, &|| cancel.load(Ordering::Relaxed)).map(|_| ()).map_err(|e| anyhow::anyhow!("{e}")),
                 &|d| rf_win::bench::shell_copy_quiet(std::slice::from_ref(&inner), d),
                 cancel,
             );
@@ -698,7 +704,7 @@ pub fn run(plan: &Plan, progress: &dyn Fn(Progress), cancel: &Arc<AtomicBool>) -
         }
         step("search".into());
         let q = rf_win::search::SearchQuery { root: root.clone(), pattern: "file 0999".into(), include_hidden: false, max_results: 50_000 };
-        if let (Ok(s), cost) = rf_win::bench::measure_in_process(|| rf_win::search::search(&q, &|| false, &mut |_| {})) {
+        if let (Ok(s), cost) = rf_win::bench::measure_in_process(|| rf_win::search::search(&q, &|| cancel.load(Ordering::Relaxed), &mut |_| {})) {
             engines.search_ms = Some(cost.ms);
             engines.search_cpu_ms = Some(cost.cpu_ms);
             engines.search_mb = Some(cost.extra_mb);
