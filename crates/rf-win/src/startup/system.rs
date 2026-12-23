@@ -453,7 +453,8 @@ fn shell_execute(file: &str, params: &str, dir: &str, show: i32, keep_process: b
     crate::shell::ensure_com();
     // SAFETY: the strings outlive the call; `info` is initialised as the API asks.
     unsafe { ShellExecuteExW(&mut info) }.map_err(|e| LaunchError::Failed(e.to_string()))?;
-    Ok((keep_process && !info.hProcess.is_invalid()).then_some(info.hProcess.0 as isize))
+    let process = info.hProcess;
+    Ok((keep_process && !process.is_invalid()).then_some(process.0 as isize))
 }
 
 /// What [`create_process`] says of a program that asks for administrator rights.
