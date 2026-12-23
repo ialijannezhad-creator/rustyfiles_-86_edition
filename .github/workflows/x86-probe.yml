@@ -59,8 +59,21 @@ jobs:
             Copy-Item $source publish-x86
           }
           foreach ($file in Get-ChildItem publish-x86/*.exe, publish-x86/*.dll) {
-            $arch = (dumpbin /headers $file.FullName | Select-String " machine ")
-            if (-not $arch -or $arch -notmatch "14C") { throw "$($file.Name) is not an x86 (I386) PE binary" }
+            $bytes = [System.IO.File]::ReadAllBytes($file.FullName)
+            if ($bytes.Length -lt 64 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
+              throw "$($file.Name) is not a valid PE executable"
+            }
+            $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+            if ($peOffset -lt 0 -or ($peOffset + 6) -gt $bytes.Length) {
+              throw "$($file.Name) has an invalid PE header"
+            }
+            if ($bytes[$peOffset] -ne 0x50 -or $bytes[$peOffset + 1] -ne 0x45 -or $bytes[$peOffset + 2] -ne 0 -or $bytes[$peOffset + 3] -ne 0) {
+              throw "$($file.Name) has an invalid PE signature"
+            }
+            $machine = [BitConverter]::ToUInt16($bytes, $peOffset + 4)
+            if ($machine -ne 0x014C) {
+              throw "$($file.Name) is not an x86 (I386) PE binary (machine: 0x$($machine.ToString('X4')))"
+            }
             Write-Host "$($file.Name): x86 confirmed"
           }
 
