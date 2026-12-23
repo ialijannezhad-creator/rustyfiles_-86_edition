@@ -187,7 +187,9 @@ fn ensure_icon(hwnd: HWND, tooltip: &str) -> bool {
     nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_TRAY;
     nid.hIcon = app_icon();
-    copy_into(&mut nid.szTip, tooltip);
+    let mut tip_buffer = nid.szTip;
+    copy_into(&mut tip_buffer, tooltip);
+    nid.szTip = tip_buffer;
     unsafe {
         if Shell_NotifyIconW(NIM_ADD, &nid).as_bool() {
             nid.Anonymous.uVersion = NOTIFYICON_VERSION_4;
@@ -219,7 +221,9 @@ fn run_commands(hwnd: HWND) {
                 if !ensure_icon(hwnd, &tip) {
                     let mut nid = base(hwnd);
                     nid.uFlags = NIF_TIP | NIF_SHOWTIP;
-                    copy_into(&mut nid.szTip, &tip);
+                    let mut tip_buffer = nid.szTip;
+                    copy_into(&mut tip_buffer, &tip);
+                    nid.szTip = tip_buffer;
                     unsafe {
                         let _ = Shell_NotifyIconW(NIM_MODIFY, &nid);
                     }
@@ -244,8 +248,12 @@ fn run_commands(hwnd: HWND) {
                 let mut nid = base(hwnd);
                 nid.uFlags = NIF_INFO;
                 nid.dwInfoFlags = NIIF_INFO | NIIF_RESPECT_QUIET_TIME;
-                copy_into(&mut nid.szInfoTitle, &title);
-                copy_into(&mut nid.szInfo, &body);
+                let mut title_buffer = nid.szInfoTitle;
+                let mut body_buffer = nid.szInfo;
+                copy_into(&mut title_buffer, &title);
+                copy_into(&mut body_buffer, &body);
+                nid.szInfoTitle = title_buffer;
+                nid.szInfo = body_buffer;
                 unsafe {
                     let _ = Shell_NotifyIconW(NIM_MODIFY, &nid);
                 }
