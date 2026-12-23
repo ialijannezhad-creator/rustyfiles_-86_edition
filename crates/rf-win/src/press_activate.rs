@@ -19,7 +19,7 @@ use std::sync::Mutex;
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallWindowProcW, DefWindowProcW, GWLP_WNDPROC, SetForegroundWindow, SetWindowLongPtrW, WM_ACTIVATE, WM_LBUTTONDOWN, WM_LBUTTONUP,
+    CallWindowProcW, DefWindowProcW, GWLP_WNDPROC, SetForegroundWindow, WM_ACTIVATE, WM_LBUTTONDOWN, WM_LBUTTONUP,
     WM_MOUSEACTIVATE, WM_NCDESTROY, WNDPROC,
 };
 
