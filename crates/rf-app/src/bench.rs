@@ -1038,7 +1038,7 @@ mod live_all {
         use rf_win::bench::{App, AppKind, OpenResult, measure_open};
         use std::path::{Path, PathBuf};
         use std::time::Duration;
-        let cancel = std::sync::atomic::AtomicBool::new(false);
+        let cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let mut ours = super::rustyfiles_app();
         if let Some(exe) = std::env::var_os("RF_BENCH_RUSTYFILES") {
             ours.exe = PathBuf::from(exe);
