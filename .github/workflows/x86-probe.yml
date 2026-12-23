@@ -1,0 +1,45 @@
+name: Windows x86 feasibility probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - port/windows-x86
+    paths:
+      - ".github/workflows/x86-probe.yml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+
+permissions:
+  contents: read
+
+jobs:
+  check-i686-msvc:
+    name: Check i686-pc-windows-msvc
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Rust and the 32-bit Windows target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: i686-pc-windows-msvc
+
+      - name: Restore Rust build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: rustyfiles-i686-msvc-probe
+
+      - name: Record toolchain and target
+        shell: pwsh
+        run: |
+          rustc --version --verbose
+          cargo --version
+          rustup target list --installed
+
+      - name: Check the Windows application and helper programs for x86
+        run: cargo check --locked --target i686-pc-windows-msvc -p rf-app -p rf-dialog -p rf-shellguard -p rf-elevate -p rf-launcher
+
