@@ -687,7 +687,7 @@ pub fn run(plan: &Plan, progress: &dyn Fn(Progress), cancel: &Arc<AtomicBool>) -
         let src = root.join(OpenTest::Files10k.folder());
         let zip = root.join("rf-bench 10000.zip");
         if !zip.exists() && src.exists() {
-            let _ = rf_archive::compress(&[src.clone()], &zip, rf_archive::Format::Zip, 5, &mut |_| {}, &|| false);
+            let _ = rf_archive::compress(&[src.clone()], &zip, rf_archive::Format::Zip, 5, &mut |_| {}, &|| cancel.load(Ordering::Relaxed));
         }
         if zip.exists() {
             // Windows: copying out of the compressed folder (what Explorer's Extract does)
