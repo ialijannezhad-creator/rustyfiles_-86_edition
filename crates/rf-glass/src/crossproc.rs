@@ -47,7 +47,11 @@ use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, RECT};
 use windows::Win32::System::Threading::GetCurrentProcessId;
-use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GCW_ATOM, GetClassLongPtrW, GetPropW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, RemovePropW, SetPropW};
+use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GCW_ATOM, GetPropW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, RemovePropW, SetPropW};
+#[cfg(target_pointer_width = "64")]
+use windows::Win32::UI::WindowsAndMessaging::GetClassLongPtrW;
+#[cfg(target_pointer_width = "32")]
+use windows::Win32::UI::WindowsAndMessaging::GetClassLongW;
 use windows::core::{BOOL, w};
 
 use super::geom::Rc;
@@ -236,6 +240,17 @@ pub(super) fn send_list<T, E>(refused: &mut Refused, has_glass: bool, has_menus:
     }
 }
 
+/// Read the window class atom with the API matching the process pointer width.
+#[cfg(target_pointer_width = "64")]
+unsafe fn class_atom(h: HWND) -> usize {
+    unsafe { GetClassLongPtrW(h, GCW_ATOM) }
+}
+
+#[cfg(target_pointer_width = "32")]
+unsafe fn class_atom(h: HWND) -> usize {
+    unsafe { GetClassLongW(h, GCW_ATOM) as usize }
+}
+
 /// The class of a popup menu's window (`#32768`): every program's menus have it, the tray menus that open over the dock among them.
 const MENU_CLASS_ATOM: usize = 0x8000;
 
@@ -256,7 +271,7 @@ unsafe extern "system" fn each(h: HWND, lp: LPARAM) -> BOOL {
         // glass (a tray menu over the dock's island) and nobody can register it, the menu being Windows' own window in its owner's
         // process. Without this the glass shows the menu again, bent, around the menu (seen with
         // DirectLook's tray menu over the dock).
-        let menu = !mine && GetClassLongPtrW(h, GCW_ATOM) & 0xFFFF == MENU_CLASS_ATOM;
+        let menu = !mine && class_atom(h) & 0xFFFF == MENU_CLASS_ATOM;
         // the property first: it is the cheap test that rules out nearly every window of the desktop
         if !mine && !menu && !is_marked(h) {
             return BOOL(1);
