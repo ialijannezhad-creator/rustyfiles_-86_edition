@@ -1152,14 +1152,15 @@ pub fn run_elevated(helper: &Path, args: &str) -> PromptResult {
     if let Err(e) = unsafe { ShellExecuteExW(&mut info) } {
         return if e.code() == ERROR_CANCELLED.to_hresult() { PromptResult::Declined } else { PromptResult::NotStarted };
     }
-    if info.hProcess.is_invalid() {
+    let process = info.hProcess;
+    if process.is_invalid() {
         return PromptResult::NotStarted;
     }
     let mut code = exit::FAILED;
     unsafe {
-        WaitForSingleObject(info.hProcess, INFINITE);
-        let _ = GetExitCodeProcess(info.hProcess, &mut code);
-        let _ = CloseHandle(info.hProcess);
+        WaitForSingleObject(process, INFINITE);
+        let _ = GetExitCodeProcess(process, &mut code);
+        let _ = CloseHandle(process);
     }
     PromptResult::Ran(code)
 }
