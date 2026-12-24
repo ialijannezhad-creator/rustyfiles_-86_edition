@@ -123,7 +123,7 @@ class MainActivity:ComponentActivity(){
 
             MaterialTheme(colorScheme=darkColorScheme(background=Ink,surface=Panel,surfaceVariant=Panel2,primary=Accent,secondary=Accent,onBackground=Color.White,onSurface=Color.White)){
                 Column(Modifier.fillMaxSize().background(Ink)){
-                    Row(Modifier.fillMaxWidth().background(Panel).padding(start=14.dp,end=5.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically){
+                    Row(Modifier.fillMaxWidth().background(Panel).padding(start=14.dp,end=5.dp,top=7.dp,bottom=7.dp),verticalAlignment=Alignment.CenterVertically){
                         Icon(Icons.Default.FolderOpen,null,tint=Accent,modifier=Modifier.size(25.dp))
                         Spacer(Modifier.width(9.dp))
                         Text("rustyfiles",fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleLarge)
