@@ -2,6 +2,7 @@ package com.rustyfiles.android
 
 import android.content.Intent
 import android.os.Bundle
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,6 +75,8 @@ class MainActivity:ComponentActivity(){
             var transferRunning by remember{mutableStateOf(false)}
             var progressDialog by remember{mutableStateOf(false)}
             var sidebar by remember{mutableStateOf(true)}
+            var bookmarksDialog by remember{mutableStateOf(false)}
+            var bookmarkUris by remember{mutableStateOf(getSharedPreferences("rustyfiles_navigation", MODE_PRIVATE).getStringSet("bookmarks", emptySet())?.toList() ?: emptyList())}
 
             fun refresh(target:DocumentFile?=current){
                 current=target
@@ -82,6 +85,16 @@ class MainActivity:ComponentActivity(){
                 tabs=tabs.map{if(it.id==active)it.copy(title=target?.name?:"Home",folder=target)else it}
             }
             fun navigate(target:DocumentFile?){refresh(target);query=""}
+            fun addBookmark(){
+                val uri=root?.uri?.toString()
+                if(uri==null){message="Open a folder first.";messageDialog=true;return}
+                if(uri !in bookmarkUris){bookmarkUris=bookmarkUris+uri;getSharedPreferences("rustyfiles_navigation", MODE_PRIVATE).edit().putStringSet("bookmarks",bookmarkUris.toSet()).apply()}
+                message="Folder bookmarked.";messageDialog=true
+            }
+            fun removeBookmark(uri:String){
+                bookmarkUris=bookmarkUris.filterNot{it==uri}
+                getSharedPreferences("rustyfiles_navigation", MODE_PRIVATE).edit().putStringSet("bookmarks",bookmarkUris.toSet()).apply()
+            }
             fun pickFolder(done:(DocumentFile?)->Unit){folderCallback=done;folderPicker.launch(null)}
             fun addTab(){val id=nextId;nextId++;tabs=tabs+TabState(id,current?.name?:"Home",current);active=id}
             fun chosen()=entries.filter{selected.contains(it.uri.toString())}
@@ -135,6 +148,8 @@ class MainActivity:ComponentActivity(){
                             DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
                                 DropdownMenuItem(text={Text("Open folder…")},onClick={menu=false;pickFolder{if(it!=null){root=it;navigate(it)}}})
                                 DropdownMenuItem(text={Text("New tab")},onClick={menu=false;addTab()})
+                                DropdownMenuItem(text={Text("Bookmark current folder")},onClick={menu=false;addBookmark()})
+                                DropdownMenuItem(text={Text("Bookmarks")},onClick={menu=false;bookmarksDialog=true})
                                 DropdownMenuItem(text={Text("Select all")},onClick={menu=false;selected=visible.map{it.uri.toString()}.toSet()})
                                 DropdownMenuItem(text={Text("Invert selection")},onClick={menu=false;selected=visible.map{it.uri.toString()}.filterNot{selected.contains(it)}.toSet()})
                                 DropdownMenuItem(text={Text("Sort and view")},onClick={menu=false;sortDialog=true})
@@ -170,7 +185,7 @@ class MainActivity:ComponentActivity(){
                         if(sidebar)Column(Modifier.width(62.dp).fillMaxHeight().background(Panel).padding(vertical=7.dp),horizontalAlignment=Alignment.CenterHorizontally){
                             SideIcon(Icons.Default.Home,"Home"){navigate(root)}
                             SideIcon(Icons.Default.FolderOpen,"Open"){pickFolder{if(it!=null){root=it;navigate(it)}}}
-                            SideIcon(Icons.Default.Star,"Bookmarks"){message="Bookmarks are not implemented yet.";messageDialog=true}
+                            SideIcon(Icons.Default.Star,"Bookmarks"){bookmarksDialog=true}
                             SideIcon(Icons.Default.History,"Recent"){message="Recent-file indexing is not implemented yet.";messageDialog=true}
                             SideIcon(Icons.Default.Settings,"Settings"){settingsDialog=true}
                         }
@@ -249,6 +264,21 @@ class MainActivity:ComponentActivity(){
                     text={Text("This action uses the Android storage provider and may not be undoable.")},
                     confirmButton={TextButton(onClick={deleteTargets.forEach{it.delete()};deleteTargets=emptyList();refresh()}){Text("Delete",color=Color(0xFFFF7777))}},
                     dismissButton={TextButton(onClick={deleteTargets=emptyList()}){Text("Cancel")}})
+                if(bookmarksDialog)AlertDialog(onDismissRequest={bookmarksDialog=false},title={Text("Bookmarks")},text={
+                    if(bookmarkUris.isEmpty()) Text("No bookmarks yet. Open a folder, then choose Bookmark current folder from the menu.")
+                    else Column(Modifier.heightIn(max=360.dp)){
+                        bookmarkUris.forEach{saved->
+                            val savedFile=remember(saved){try{DocumentFile.fromTreeUri(this@MainActivity,Uri.parse(saved))}catch(_:Exception){null}}
+                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                                Text(savedFile?.name?:"Saved folder",modifier=Modifier.weight(1f).clickable{
+                                    if(savedFile!=null){root=savedFile;navigate(savedFile);bookmarksDialog=false}
+                                    else{message="This bookmark is no longer accessible. Re-select the folder to restore access.";messageDialog=true}
+                                }.padding(vertical=10.dp),maxLines=1)
+                                IconButton(onClick={removeBookmark(saved)}){Icon(Icons.Default.Delete,"Remove bookmark",tint=Muted)}
+                            }
+                        }
+                    }
+                },confirmButton={TextButton(onClick={bookmarksDialog=false}){Text("Close")}})
                 if(sortDialog)AlertDialog(onDismissRequest={sortDialog=false},title={Text("Sort and view")},text={
                     Column{
                         SortMode.values().forEach{m->Row(Modifier.fillMaxWidth().clickable{sort=m}.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
